@@ -1,11 +1,27 @@
 import { Context, APIGatewayProxyResult, APIGatewayEvent } from 'aws-lambda';
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': 'https://main.d2muqoiup63lju.amplifyapp.com',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Methods': 'POST,OPTIONS',
+};
+
 export const handler = async (event: APIGatewayEvent, context: Context): Promise<APIGatewayProxyResult> => {
+  // Handle pre-flight OPTIONS request
+  if (event.httpMethod === 'OPTIONS') {
+    return {
+      statusCode: 200,
+      headers: corsHeaders,
+      body: '',
+    };
+  }
+
   const { spend, cards } = JSON.parse(event.body || '{}');
 
   if (!spend || !cards || cards.length === 0) {
     return {
       statusCode: 400,
+      headers: corsHeaders,
       body: JSON.stringify({ error: 'Please provide spend information and at least one credit card.' }),
     };
   }
@@ -15,6 +31,7 @@ export const handler = async (event: APIGatewayEvent, context: Context): Promise
   if (!GEMINI_API_KEY) {
     return {
       statusCode: 500,
+      headers: corsHeaders,
       body: JSON.stringify({ error: 'Gemini API key is not configured.' }),
     };
   }
@@ -49,6 +66,7 @@ export const handler = async (event: APIGatewayEvent, context: Context): Promise
       console.error('Gemini API error:', errorBody);
       return {
         statusCode: response.status,
+        headers: corsHeaders,
         body: JSON.stringify({ error: 'Failed to get recommendation from Gemini API.' }),
       };
     }
@@ -58,12 +76,14 @@ export const handler = async (event: APIGatewayEvent, context: Context): Promise
 
     return {
       statusCode: 200,
+      headers: corsHeaders,
       body: JSON.stringify({ recommendation }),
     };
   } catch (error) {
     console.error('Error calling Gemini API:', error);
     return {
       statusCode: 500,
+      headers: corsHeaders,
       body: JSON.stringify({ error: 'An internal error occurred.' }),
     };
   }
